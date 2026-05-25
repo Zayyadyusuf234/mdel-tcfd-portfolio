@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MDEL — TCFD Climate & ESG Risk Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --navy:#0d1b2a;--navy2:#1a2d42;--navy3:#243650;
+  --blue:#2563eb;--blue2:#3b82f6;
+  --teal:#0f766e;--teal2:#14b8a6;
+  --red:#ef4444;--orange:#f97316;--amber:#f59e0b;--green:#10b981;
+  --purp:#7c3aed;--purp2:#a78bfa;
+  --white:#f0f4f8;--muted:#94a3b8;--border:rgba(148,163,184,0.12);
+  --card:rgba(26,45,66,0.75);
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--navy);color:var(--white);font-family:var(--sans);font-size:14px;line-height:1.6;
+  background-image:radial-gradient(ellipse 70% 50% at 10% -10%,rgba(15,118,110,0.15) 0%,transparent 60%),
+  radial-gradient(ellipse 60% 40% at 90% 110%,rgba(124,58,237,0.08) 0%,transparent 50%);}
+
+/* NAV */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;
+  border-bottom:1px solid var(--border);background:rgba(13,27,42,0.92);
+  backdrop-filter:blur(12px);position:sticky;top:0;z-index:100;}
+.logo{font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:.08em;}
+.logo span{color:var(--teal2);}
+.tags{display:flex;gap:8px;}
+.tag{font-family:var(--mono);font-size:10px;padding:3px 9px;border:1px solid var(--border);border-radius:3px;color:var(--muted);letter-spacing:.05em;}
+.nav-tabs{display:flex;gap:4px;}
+.nav-tab{font-family:var(--mono);font-size:11px;padding:6px 14px;border:1px solid transparent;border-radius:4px;color:var(--muted);cursor:pointer;letter-spacing:.04em;transition:all .2s;}
+.nav-tab:hover{color:var(--white);border-color:var(--border);}
+.nav-tab.active{color:var(--white);background:var(--navy3);border-color:var(--teal);}
+
+/* HERO */
+.hero{padding:24px 28px 18px;border-bottom:1px solid var(--border);}
+.hero-eyebrow{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:5px;}
+.hero-title{font-size:20px;font-weight:600;}
+.hero-sub{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:3px;}
+
+/* KPI STRIP */
+.kpi-strip{display:grid;grid-template-columns:repeat(8,1fr);gap:1px;background:var(--border);border-bottom:1px solid var(--border);}
+.kpi{background:var(--navy);padding:14px 16px;position:relative;transition:background .2s;}
+.kpi:hover{background:var(--navy2);}
+.kpi-bar{position:absolute;bottom:0;left:0;height:2px;}
+.kpi-label{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.07em;text-transform:uppercase;margin-bottom:5px;}
+.kpi-value{font-family:var(--mono);font-size:18px;font-weight:600;line-height:1;}
+.kpi-sub{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:3px;}
+.c-red{color:#fca5a5;} .c-orange{color:#fdba74;} .c-amber{color:#fcd34d;}
+.c-green{color:#6ee7b7;} .c-teal{color:#5eead4;} .c-blue{color:#93c5fd;}
+.c-purp{color:#c4b5fd;} .c-white{color:var(--white);}
+
+/* MAIN GRID */
+.main{padding:20px 28px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:18px;
+  backdrop-filter:blur(8px);animation:fadeUp .5s ease both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.card.span2{grid-column:span 2;} .card.span3{grid-column:span 3;}
+.card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
+.card-title{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;}
+.badge{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:3px;}
+.badge-teal{background:rgba(15,118,110,.2);color:#5eead4;border:1px solid rgba(15,118,110,.35);}
+.badge-red{background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.3);}
+.badge-green{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3);}
+.badge-blue{background:rgba(37,99,235,.18);color:#93c5fd;border:1px solid rgba(37,99,235,.3);}
+.badge-purp{background:rgba(124,58,237,.18);color:#c4b5fd;border:1px solid rgba(124,58,237,.3);}
+.badge-amber{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3);}
+
+/* RISK TABLE */
+.risk-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px;}
+.risk-table th{text-align:left;color:var(--muted);font-weight:500;font-size:10px;letter-spacing:.07em;text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--border);}
+.risk-table td{padding:8px;border-bottom:1px solid rgba(148,163,184,.06);}
+.risk-table tr:last-child td{border-bottom:none;}
+.risk-table tr:hover td{background:rgba(255,255,255,.03);}
+.pill{display:inline-block;padding:2px 7px;border-radius:3px;font-size:10px;font-weight:600;}
+.pill-critical{background:rgba(239,68,68,.2);color:#fca5a5;}
+.pill-high{background:rgba(249,115,22,.2);color:#fdba74;}
+.pill-medium{background:rgba(245,158,11,.18);color:#fcd34d;}
+.pill-low{background:rgba(16,185,129,.18);color:#6ee7b7;}
+.pill-acute{background:rgba(239,68,68,.15);color:#fca5a5;}
+.pill-chronic{background:rgba(16,185,129,.15);color:#6ee7b7;}
+
+/* SCENARIO MATRIX */
+.scen-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px;}
+.scen-col{display:flex;flex-direction:column;gap:6px;}
+.scen-label{font-family:var(--mono);font-size:10px;font-weight:600;text-align:center;padding:6px;border-radius:4px;margin-bottom:2px;}
+.scen-cell{border-radius:4px;padding:10px 8px;text-align:center;}
+.scen-cell-label{font-family:var(--mono);font-size:9px;color:rgba(255,255,255,.5);margin-bottom:3px;}
+.scen-cell-val{font-family:var(--mono);font-size:14px;font-weight:600;}
+.scen-cell-sub{font-family:var(--mono);font-size:9px;margin-top:2px;}
+
+/* TCFD PILLARS */
+.pillars{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.pillar-card{border-radius:6px;padding:14px;border:1px solid var(--border);}
+.pillar-title{font-family:var(--mono);font-size:11px;font-weight:600;margin-bottom:8px;}
+.maturity-bar{height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;margin:4px 0 6px;}
+.maturity-fill{height:100%;border-radius:3px;}
+.pillar-items{display:flex;flex-direction:column;gap:4px;}
+.pillar-item{font-family:var(--mono);font-size:10px;color:var(--muted);display:flex;align-items:center;gap:6px;}
+.pi-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+
+/* EMISSIONS CHART */
+.emit-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+.emit-stat{text-align:center;padding:10px;background:rgba(0,0,0,.2);border-radius:5px;}
+.emit-val{font-family:var(--mono);font-size:18px;font-weight:600;}
+.emit-label{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:3px;}
+
+/* PAGES */
+.page{display:none;} .page.active{display:block;}
+
+/* SCENARIOS PAGE */
+.scen-page-grid{padding:20px 28px;display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+/* OPPORTUNITIES PAGE */
+.opp-grid{padding:20px 28px;display:grid;grid-template-columns:repeat(5,1fr);gap:12px;}
+.opp-card{background:var(--card);border:1px solid rgba(16,185,129,.25);border-radius:8px;padding:16px;animation:fadeUp .4s ease both;}
+.opp-card:nth-child(2){animation-delay:.06s} .opp-card:nth-child(3){animation-delay:.12s}
+.opp-card:nth-child(4){animation-delay:.18s} .opp-card:nth-child(5){animation-delay:.24s}
+.opp-id{font-family:var(--mono);font-size:10px;color:var(--teal2);font-weight:600;margin-bottom:6px;}
+.opp-name{font-size:12px;font-weight:600;margin-bottom:6px;line-height:1.4;}
+.opp-desc{font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:12px;}
+.opp-rev{font-family:var(--mono);font-size:20px;font-weight:700;color:#6ee7b7;}
+.opp-rev-label{font-family:var(--mono);font-size:10px;color:var(--muted);}
+.opp-scen{font-family:var(--mono);font-size:10px;margin-top:8px;padding:3px 8px;border-radius:3px;display:inline-block;}
+
+/* GOVERNANCE PAGE */
+.gov-page{padding:20px 28px;}
+.gov-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px;}
+.gov-table th{text-align:left;color:var(--muted);font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;padding:8px 10px;border-bottom:1px solid var(--border);}
+.gov-table td{padding:9px 10px;border-bottom:1px solid rgba(148,163,184,.06);vertical-align:middle;}
+.gov-table tr:hover td{background:rgba(255,255,255,.025);}
+.mat-bar{height:8px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden;width:80px;}
+.mat-fill{height:100%;border-radius:4px;}
+
+/* FOOTER */
+.dash-footer{margin:0 28px 28px;padding:14px 18px;background:var(--card);border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;color:var(--muted);}
+.dash-footer a{color:var(--teal2);text-decoration:none;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:14px;">
+    <div class="logo">MDEL <span>//</span> TCFD</div>
+    <div class="tags">
+      <div class="tag">DOWNSTREAM O&G</div>
+      <div class="tag">60K BBL/DAY</div>
+      <div class="tag">ISO 14097</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="showPage('overview')">Overview</div>
+    <div class="nav-tab" onclick="showPage('scenarios')">Scenarios</div>
+    <div class="nav-tab" onclick="showPage('opportunities')">Opportunities</div>
+    <div class="nav-tab" onclick="showPage('governance')">Governance</div>
+  </div>
+</div>
+
+<!-- PAGE: OVERVIEW ──────────────────────────────────────────────────────────────── -->
+<div id="page-overview" class="page active">
+  <div class="hero">
+    <div class="hero-eyebrow">Meridian Downstream Energy Ltd — Port Harcourt, Nigeria</div>
+    <div class="hero-title">TCFD Climate & ESG Risk Dashboard</div>
+    <div class="hero-sub">IEA NZE · IEA STEPS · RCP 8.5 · 4 TCFD Pillars · Reporting date: 31 Dec 2024</div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi"><div class="kpi-bar" style="width:100%;background:var(--teal)"></div>
+      <div class="kpi-label">Transition Risks</div><div class="kpi-value c-white">9</div>
+      <div class="kpi-sub">4 subcategories</div></div>
+    <div class="kpi"><div class="kpi-bar" style="width:100%;background:var(--teal)"></div>
+      <div class="kpi-label">Physical Risks</div><div class="kpi-value c-teal">6</div>
+      <div class="kpi-sub">Acute + Chronic</div></div>
+    <div class="kpi"><div class="kpi-bar" style="width:80%;background:var(--red)"></div>
+      <div class="kpi-label">Critical/High Risks</div><div class="kpi-value c-red">5</div>
+      <div class="kpi-sub">Inherent rating</div></div>
+    <div class="kpi"><div class="kpi-bar" style="width:60%;background:var(--amber)"></div>
+      <div class="kpi-label">Transition Exposure</div><div class="kpi-value c-amber">$389M</div>
+      <div class="kpi-sub">Total NPV exposure</div></div>
+    <div class="kpi"><div class="kpi-bar" style="width:75%;background:var(--red)"></div>
+      <div class="kpi-label">Physical Exposure</div><div class="kpi-value c-red">$262M</div>
+      <div class="kpi-sub">Asset + revenue risk</div></div>
+    <div class="kpi"><div class="kpi-bar" style="width:55%;background:var(--green)"></div>
+      <div class="kpi-label">Opportunities</div><div class="kpi-value c-green">$95.5M</div>
+      <div class="kpi-sub">Annual revenue potential</div></div>
+    <div class="kpi"><div class="kpi-bar" style="width:45%;background:var(--orange)"></div>
+      <div class="kpi-label">Scope 1+2 (2024)</div><div class="kpi-value c-orange">686 ktCO₂</div>
+      <div class="kpi-sub">−5.4% vs 2022</div></div>
+    <div class="kpi"><div class="kpi-bar" style="width:35%;background:var(--purp)"></div>
+      <div class="kpi-label">TCFD Maturity</div><div class="kpi-value c-purp">52/100</div>
+      <div class="kpi-sub">Developing → Defined</div></div>
+  </div>
+
+  <div class="main">
+
+    <!-- Transition risk bubble chart -->
+    <div class="card span2">
+      <div class="card-header">
+        <div class="card-title">Transition Risks — Likelihood × Impact (Inherent)</div>
+        <div class="badge badge-blue">9 RISKS · IEA NZE + STEPS</div>
+      </div>
+      <canvas id="transChart" height="200"></canvas>
+    </div>
+
+    <!-- TCFD Pillars maturity -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">TCFD Maturity by Pillar</div>
+        <div class="badge badge-purp">1–4 SCALE</div>
+      </div>
+      <canvas id="pillarChart" height="160"></canvas>
+      <div style="margin-top:10px;font-family:var(--mono);font-size:10px;color:var(--muted)">
+        1=Initial · 2=Developing · 3=Defined · 4=Managed
+      </div>
+    </div>
+
+    <!-- Physical risks -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Physical Risks — Top by Exposure</div>
+        <div class="badge badge-red">RCP 8.5</div>
+      </div>
+      <table class="risk-table">
+        <thead><tr><th>ID</th><th>Risk</th><th>Exposure</th><th>Rating</th></tr></thead>
+        <tbody>
+          <tr><td><b>PR-04</b></td><td>Sea level rise — terminal</td><td style="color:#fca5a5;font-weight:600">$120M</td><td><span class="pill pill-high">High</span></td></tr>
+          <tr><td><b>PR-01</b></td><td>Refinery flooding</td><td style="color:#fca5a5;font-weight:600">$85M</td><td><span class="pill pill-critical">Critical</span></td></tr>
+          <tr><td><b>PR-03</b></td><td>Pipeline soil erosion</td><td style="color:#fcd34d;font-weight:600">$28M</td><td><span class="pill pill-high">High</span></td></tr>
+          <tr><td><b>PR-06</b></td><td>Supply chain disruption</td><td style="color:#fcd34d;font-weight:600">$14M</td><td><span class="pill pill-high">High</span></td></tr>
+          <tr><td><b>PR-05</b></td><td>Water scarcity</td><td style="color:#fcd34d;font-weight:600">$8.5M</td><td><span class="pill pill-medium">Medium</span></td></tr>
+          <tr><td><b>PR-02</b></td><td>Extreme heat</td><td style="color:#6ee7b7;font-weight:600">$6.5M</td><td><span class="pill pill-medium">Medium</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Emissions chart -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">GHG Emissions Trajectory</div>
+        <div class="badge badge-green">SCOPE 1+2 · ktCO₂e</div>
+      </div>
+      <canvas id="emitChart" height="180"></canvas>
+    </div>
+
+    <!-- Scenario EBITDA impact -->
+    <div class="card span2">
+      <div class="card-header">
+        <div class="card-title">EBITDA Impact by Scenario & Horizon ($M vs $120M Base)</div>
+        <div class="badge badge-teal">3 SCENARIOS</div>
+      </div>
+      <canvas id="scenChart" height="160"></canvas>
+    </div>
+
+    <!-- Top transition risks table -->
+    <div class="card span3">
+      <div class="card-header">
+        <div class="card-title">Transition Risk Register — All 9 Risks</div>
+        <div class="badge badge-blue">INHERENT RATINGS</div>
+      </div>
+      <table class="risk-table">
+        <thead><tr><th>ID</th><th>Subcategory</th><th>Risk Name</th><th>Scenario</th><th>Horizon</th><th>Inherent</th><th>Residual</th><th>Exposure</th><th>Owner</th></tr></thead>
+        <tbody id="transBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <div class="dash-footer">
+    <div>Prepared by <a href="https://circularenergies.africa" target="_blank">CircularEnergies Advisory</a> · Yusuf Zayyad Aliyu, Principal Advisor · Abuja, Nigeria</div>
+    <div>Framework: TCFD 2021 · IEA NZE / STEPS · IPCC AR6 · Dec 2024</div>
+  </div>
+</div>
+
+<!-- PAGE: SCENARIOS ──────────────────────────────────────────────────────────────── -->
+<div id="page-scenarios" class="page">
+  <div class="hero">
+    <div class="hero-eyebrow">Financial Impact Modelling</div>
+    <div class="hero-title">Scenario Analysis — 3 Scenarios × 3 Horizons</div>
+    <div class="hero-sub">IEA NZE 2050 (1.5°C) · IEA STEPS (~2.7°C) · Physical RCP 8.5 (~4°C)</div>
+  </div>
+  <div class="scen-page-grid">
+    <div class="card span2">
+      <div class="card-header">
+        <div class="card-title">EBITDA Impact Matrix — All Scenarios ($M vs $120M Base)</div>
+        <div class="badge badge-teal">NEGATIVE = EARNINGS REDUCTION</div>
+      </div>
+      <canvas id="scenMatrixChart" height="140"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">IEA NZE 2050 — 1.5°C Pathway</div>
+        <div class="badge badge-red">MOST CHALLENGING</div>
+      </div>
+      <div class="scen-col">
+        <div class="scen-cell" style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.2)">
+          <div class="scen-cell-label">SHORT-TERM (0–3YR)</div>
+          <div class="scen-cell-val c-orange">(2.8)</div>
+          <div class="scen-cell-sub" style="color:var(--muted)">EBITDA impact ($M) · −2.3%</div>
+        </div>
+        <div class="scen-cell" style="background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.3)">
+          <div class="scen-cell-label">MEDIUM-TERM (3–5YR)</div>
+          <div class="scen-cell-val c-red">(12.0)</div>
+          <div class="scen-cell-sub" style="color:var(--muted)">EBITDA impact ($M) · −10%</div>
+        </div>
+        <div class="scen-cell" style="background:rgba(127,29,29,.4);border:1px solid rgba(239,68,68,.4)">
+          <div class="scen-cell-label">LONG-TERM (5–10YR)</div>
+          <div class="scen-cell-val" style="color:#fecaca;font-family:var(--mono);font-size:18px;font-weight:700">(49.5)</div>
+          <div class="scen-cell-sub" style="color:rgba(255,255,255,.5)">EBITDA impact ($M) · −41%</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">IEA STEPS — ~2.7°C Current Policies</div>
+        <div class="badge badge-amber">MODERATE IMPACT</div>
+      </div>
+      <div class="scen-col">
+        <div class="scen-cell" style="background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.2)">
+          <div class="scen-cell-label">SHORT-TERM (0–3YR)</div>
+          <div class="scen-cell-val c-green">(1.3)</div>
+          <div class="scen-cell-sub" style="color:var(--muted)">EBITDA impact ($M) · −1.1%</div>
+        </div>
+        <div class="scen-cell" style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.25)">
+          <div class="scen-cell-label">MEDIUM-TERM (3–5YR)</div>
+          <div class="scen-cell-val c-amber">(5.9)</div>
+          <div class="scen-cell-sub" style="color:var(--muted)">EBITDA impact ($M) · −4.9%</div>
+        </div>
+        <div class="scen-cell" style="background:rgba(249,115,22,.15);border:1px solid rgba(249,115,22,.3)">
+          <div class="scen-cell-label">LONG-TERM (5–10YR)</div>
+          <div class="scen-cell-val c-orange">(16.5)</div>
+          <div class="scen-cell-sub" style="color:var(--muted)">EBITDA impact ($M) · −13.8%</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Physical RCP 8.5 — ~4°C High Warming</div>
+        <div class="badge badge-red">ASSET RISK DOMINANT</div>
+      </div>
+      <div class="scen-col">
+        <div class="scen-cell" style="background:rgba(249,115,22,.15);border:1px solid rgba(249,115,22,.3)">
+          <div class="scen-cell-label">SHORT-TERM (0–3YR)</div>
+          <div class="scen-cell-val c-orange">(6.5)</div>
+          <div class="scen-cell-sub" style="color:var(--muted)">EBITDA impact ($M) · −5.4%</div>
+        </div>
+        <div class="scen-cell" style="background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.35)">
+          <div class="scen-cell-label">MEDIUM-TERM (3–5YR)</div>
+          <div class="scen-cell-val c-red">(25.5)</div>
+          <div class="scen-cell-sub" style="color:var(--muted)">EBITDA impact ($M) · −21.3%</div>
+        </div>
+        <div class="scen-cell" style="background:rgba(15,118,110,.12);border:1px solid rgba(15,118,110,.25)">
+          <div class="scen-cell-label">LONG-TERM (WITH ADAPTATION)</div>
+          <div class="scen-cell-val c-teal">Manageable</div>
+          <div class="scen-cell-sub" style="color:var(--muted)">If coastal masterplan implemented</div>
+        </div>
+      </div>
+    </div>
+    <div class="card span2">
+      <div class="card-header">
+        <div class="card-title">Asset Value Impact by Scenario ($M)</div>
+        <div class="badge badge-purp">STRANDED ASSET RISK</div>
+      </div>
+      <canvas id="assetChart" height="130"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: OPPORTUNITIES ──────────────────────────────────────────────────────────── -->
+<div id="page-opportunities" class="page">
+  <div class="hero">
+    <div class="hero-eyebrow">Climate-Related Opportunities</div>
+    <div class="hero-title">5 Opportunities — $95.5M Annual Revenue Potential</div>
+    <div class="hero-sub">Products & services · Energy sources · New markets · Resilience · Green finance</div>
+  </div>
+  <div class="opp-grid">
+    <div class="opp-card" style="animation-delay:0s">
+      <div class="opp-id">OP-01 · Products & Services</div>
+      <div class="opp-name">LPG Distribution Scale-Up</div>
+      <div class="opp-desc">Household cooking transition: government targets 80% energy access by 2030. MDEL's distribution network positions it to capture growing LPG demand across South-South Nigeria.</div>
+      <div class="opp-rev">$35.0M</div>
+      <div class="opp-rev-label">Annual revenue potential</div>
+      <div class="opp-scen" style="background:rgba(16,185,129,.15);color:#6ee7b7">Both scenarios · Short-term</div>
+    </div>
+    <div class="opp-card" style="animation-delay:.07s">
+      <div class="opp-id">OP-02 · Products & Services</div>
+      <div class="opp-name">EV Charging Network</div>
+      <div class="opp-desc">Early-mover advantage: 200+ retail station EV charging network captures revenue from Nigeria's growing EV fleet. Pilot at 5 stations underway. Strategic plan in development.</div>
+      <div class="opp-rev">$22.0M</div>
+      <div class="opp-rev-label">Annual revenue potential</div>
+      <div class="opp-scen" style="background:rgba(37,99,235,.15);color:#93c5fd">IEA NZE · Long-term</div>
+    </div>
+    <div class="opp-card" style="animation-delay:.14s">
+      <div class="opp-id">OP-03 · Energy Sources</div>
+      <div class="opp-name">Refinery Solar PV (50MW)</div>
+      <div class="opp-desc">On-site solar generation reduces grid electricity costs by 40%, improves ESG rating, and reduces Scope 2 emissions by ~80%. IRR estimated at 18% over 20 years.</div>
+      <div class="opp-rev">$8.5M</div>
+      <div class="opp-rev-label">Annual cost saving</div>
+      <div class="opp-scen" style="background:rgba(16,185,129,.15);color:#6ee7b7">Both scenarios · Medium-term</div>
+    </div>
+    <div class="opp-card" style="animation-delay:.21s">
+      <div class="opp-id">OP-04 · Markets</div>
+      <div class="opp-name">Sustainability-Linked Finance</div>
+      <div class="opp-desc">TCFD-aligned disclosure unlocks access to AfDB and IFC sustainability-linked loan facilities at 80–120bps below conventional rates. Target: $300M facility by 2027.</div>
+      <div class="opp-rev">$12.0M</div>
+      <div class="opp-rev-label">NPV financing benefit</div>
+      <div class="opp-scen" style="background:rgba(37,99,235,.15);color:#93c5fd">IEA NZE · Short-term</div>
+    </div>
+    <div class="opp-card" style="animation-delay:.28s">
+      <div class="opp-id">OP-05 · Resilience</div>
+      <div class="opp-name">Climate-Proofed Supply Chain</div>
+      <div class="opp-desc">Investment in resilient infrastructure creates competitive advantage during extreme weather events when less-prepared competitors face outages. Dual import berth and 15-day buffer in progress.</div>
+      <div class="opp-rev">$18.0M</div>
+      <div class="opp-rev-label">Annual competitive advantage</div>
+      <div class="opp-scen" style="background:rgba(16,185,129,.15);color:#6ee7b7">Both scenarios · Medium-term</div>
+    </div>
+  </div>
+  <div style="padding:0 28px 28px;">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Opportunity Revenue Potential vs Investment Required</div>
+        <div class="badge badge-green">NET POSITIVE VALUE CREATION</div>
+      </div>
+      <canvas id="oppChart" height="100"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: GOVERNANCE ──────────────────────────────────────────────────────────────── -->
+<div id="page-governance" class="page">
+  <div class="hero">
+    <div class="hero-eyebrow">TCFD Governance Disclosure Matrix</div>
+    <div class="hero-title">11 Recommended Disclosures — Maturity Assessment</div>
+    <div class="hero-sub">Governance · Strategy · Risk Management · Metrics & Targets · Scale: 1=Initial → 4=Managed</div>
+  </div>
+  <div class="gov-page">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header">
+        <div class="card-title">TCFD Disclosure Maturity — MDEL 2024</div>
+        <div class="badge badge-purp">AVG MATURITY: 2.7 / 4.0</div>
+      </div>
+      <canvas id="govChart" height="80"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Full Governance Disclosure Matrix</div>
+        <div class="badge badge-teal">11 DISCLOSURES</div>
+      </div>
+      <table class="gov-table">
+        <thead>
+          <tr><th>Pillar</th><th>Disclosure</th><th>Current Practice</th><th>Owner</th><th>Maturity</th><th>Next Step</th></tr>
+        </thead>
+        <tbody id="govBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const tRisks=[
+  {id:"TR-01",sub:"Policy",name:"Carbon pricing / fuel tax",scen:"NZE+STEPS",horizon:"Medium",li:4,ii:4,lr:3,ir:4,exp:18.5,owner:"CFO"},
+  {id:"TR-02",sub:"Policy",name:"Stricter fuel quality standards",scen:"NZE",horizon:"Medium",li:3,ii:4,lr:2,ir:3,exp:42.0,owner:"Refinery Dir."},
+  {id:"TR-03",sub:"Policy",name:"Biofuel blending mandate",scen:"NZE",horizon:"Long",li:2,ii:3,lr:1,ir:2,exp:8.5,owner:"Supply Chain"},
+  {id:"TR-04",sub:"Technology",name:"EV demand reduction",scen:"NZE",horizon:"Long",li:2,ii:5,lr:2,ir:4,exp:65.0,owner:"Strategy Dir."},
+  {id:"TR-05",sub:"Technology",name:"LPG/CNG substitution",scen:"STEPS",horizon:"Medium",li:4,ii:3,lr:2,ir:3,exp:12.0,owner:"Commercial Dir."},
+  {id:"TR-06",sub:"Market",name:"Crude volatility / crack spread",scen:"Both",horizon:"Short",li:4,ii:4,lr:2,ir:4,exp:22.0,owner:"CFO"},
+  {id:"TR-07",sub:"Market",name:"Fuel subsidy removal",scen:"STEPS",horizon:"Short",li:4,ii:4,lr:3,ir:4,exp:35.0,owner:"Commercial Dir."},
+  {id:"TR-08",sub:"Reputation",name:"ESG investor pressure",scen:"NZE",horizon:"Medium",li:3,ii:4,lr:2,ir:3,exp:15.0,owner:"CFO / IR"},
+  {id:"TR-09",sub:"Reputation",name:"Community opposition",scen:"Both",horizon:"Short",li:3,ii:3,lr:2,ir:2,exp:9.0,owner:"Sustainability"},
+];
+
+const govData=[
+  {pillar:"Governance",disc:"Board oversight of climate risks",practice:"Board Risk Committee receives quarterly TCFD update; climate mandate in ToR",owner:"Board Chair",mat:3,gap:"Embed formally in ToR"},
+  {pillar:"Governance",disc:"Management's role in climate",practice:"CEO Climate Taskforce since Q3 2024; monthly reporting to Board",owner:"CEO",mat:3,gap:"Link KPIs to ExCo remuneration"},
+  {pillar:"Strategy",disc:"Climate risks & opportunities identified",practice:"9 transition + 6 physical risks with financial quantification completed",owner:"Strategy Director",mat:4,gap:"Publish in Annual Report 2025"},
+  {pillar:"Strategy",disc:"Scenario analysis (1.5°C / 2.7°C / 4°C)",practice:"IEA NZE, STEPS, and RCP 8.5 modelled across 3 time horizons",owner:"Strategy Director",mat:3,gap:"3rd-party scenario validation"},
+  {pillar:"Strategy",disc:"Resilience of business strategy",practice:"Strategy review underway; EV charging and LPG pivots identified",owner:"CEO / CFO",mat:2,gap:"Board-approved climate strategy Q2 2025"},
+  {pillar:"Risk Mgmt",disc:"Process for identifying climate risks",practice:"RCSA extended to include climate risks; quarterly review",owner:"Risk Officer",mat:3,gap:"Integrate into enterprise ERM"},
+  {pillar:"Risk Mgmt",disc:"Process for managing climate risks",practice:"Risk owners assigned; action plans with deadlines in this report",owner:"Risk Officer",mat:3,gap:"Develop climate risk appetite statement"},
+  {pillar:"Risk Mgmt",disc:"Integration into overall risk management",practice:"Climate risks in Board risk report since Q4 2024",owner:"CRO",mat:2,gap:"Full ERM integration FY2025"},
+  {pillar:"Metrics",disc:"Metrics for assessing climate risks",practice:"Scope 1,2,3 GHG; energy intensity; water; climate capex tracked",owner:"Sustainability Mgr",mat:3,gap:"3rd-party assurance 2025"},
+  {pillar:"Metrics",disc:"GHG targets (Scope 1, 2, 3)",practice:"Scope 1+2 −50% by 2035; Scope 3 intensity −35% by 2035",owner:"Sustainability Mgr",mat:2,gap:"Submit to SBTi Q3 2025"},
+  {pillar:"Metrics",disc:"Remuneration linked to climate",practice:"CEO scorecard includes climate KPIs (10%) from 2025",owner:"Board Rem. Cmte",mat:2,gap:"Extend to full ExCo by 2026"},
+];
+
+const rating=s=>s>=20?"Critical":s>=12?"High":s>=6?"Medium":"Low";
+const pillClass=r=>({Critical:"pill-critical",High:"pill-high",Medium:"pill-medium",Low:"pill-low"}[r]||"");
+
+// ── CHART SETUP ──────────────────────────────────────────────────────────────
+Chart.defaults.color="#94a3b8";
+Chart.defaults.font.family="'IBM Plex Mono',monospace";
+Chart.defaults.font.size=10;
+const grid={color:"rgba(148,163,184,0.07)",drawBorder:false};
+const ticks={color:"#64748b"};
+
+// Transition risks bubble chart
+new Chart(document.getElementById('transChart'),{
+  type:'bubble',
+  data:{datasets:tRisks.map(r=>{
+    const inh=r.li*r.ii;
+    const color=inh>=20?'rgba(239,68,68,0.75)':inh>=12?'rgba(249,115,22,0.75)':inh>=6?'rgba(245,158,11,0.7)':'rgba(16,185,129,0.7)';
+    return {label:r.id,data:[{x:r.ii,y:r.li,r:Math.sqrt(r.exp)*1.8}],
+      backgroundColor:color,borderColor:color.replace('0.7','1').replace('0.75','1'),borderWidth:1};
+  })},
+  options:{responsive:true,animation:{duration:900},
+    plugins:{legend:{display:false},tooltip:{callbacks:{
+      label:ctx=>`${tRisks[ctx.datasetIndex].id}: ${tRisks[ctx.datasetIndex].name} | Score: ${tRisks[ctx.datasetIndex].li*tRisks[ctx.datasetIndex].ii} | Exp: $${tRisks[ctx.datasetIndex].exp}M`
+    }}},
+    scales:{
+      x:{grid,ticks,min:0,max:6,title:{display:true,text:'Impact (1–5)',color:'#64748b'}},
+      y:{grid,ticks,min:0,max:6,title:{display:true,text:'Likelihood (1–5)',color:'#64748b'}}
+    }}
+});
+
+// TCFD pillar radar
+new Chart(document.getElementById('pillarChart'),{
+  type:'radar',
+  data:{labels:['Governance','Strategy','Risk Mgmt','Metrics'],
+    datasets:[
+      {label:'Current (2024)',data:[3,3,2.7,2.3],
+        backgroundColor:'rgba(15,118,110,0.2)',borderColor:'rgba(15,118,110,0.8)',borderWidth:2,pointRadius:4},
+      {label:'Target (2026)',data:[4,4,4,4],
+        backgroundColor:'rgba(37,99,235,0.08)',borderColor:'rgba(37,99,235,0.4)',borderWidth:1,borderDash:[4,4],pointRadius:0}
+    ]},
+  options:{responsive:true,animation:{duration:900},
+    scales:{r:{min:0,max:4,ticks:{stepSize:1,color:'#64748b',backdropColor:'transparent'},
+      grid:{color:'rgba(148,163,184,0.1)'},pointLabels:{color:'#94a3b8',font:{size:10}}}},
+    plugins:{legend:{display:true,position:'bottom',labels:{font:{size:10},color:'#94a3b8',boxWidth:10}}}}
+});
+
+// GHG emissions trajectory
+const emitYears=['2022A','2023A','2024A','2025T','2030T','2035T'];
+const scope1=[685,670,648,620,480,320];
+const scope2=[42,40,38,35,20,8];
+new Chart(document.getElementById('emitChart'),{
+  type:'bar',
+  data:{labels:emitYears,datasets:[
+    {label:'Scope 1',data:scope1,backgroundColor:'rgba(239,68,68,0.7)',stack:'a',borderRadius:3},
+    {label:'Scope 2',data:scope2,backgroundColor:'rgba(249,115,22,0.6)',stack:'a',borderRadius:3},
+    {label:'−50% Target Line',data:[727,727,727,727,727,364],type:'line',
+      borderColor:'rgba(16,185,129,0.6)',borderWidth:1.5,borderDash:[4,4],
+      pointRadius:0,fill:false,backgroundColor:'transparent'}
+  ]},
+  options:{responsive:true,animation:{duration:900},
+    plugins:{legend:{display:true,position:'top',labels:{font:{size:10},color:'#94a3b8',boxWidth:10}}},
+    scales:{x:{stacked:true,grid,ticks},y:{stacked:true,grid,ticks,max:900}}}
+});
+
+// Scenario EBITDA chart
+new Chart(document.getElementById('scenChart'),{
+  type:'bar',
+  data:{labels:['Short (0-3yr)','Medium (3-5yr)','Long (5-10yr)'],
+    datasets:[
+      {label:'NZE 1.5°C',data:[-2.8,-12.0,-49.5],backgroundColor:'rgba(239,68,68,0.65)',borderRadius:4},
+      {label:'STEPS 2.7°C',data:[-1.3,-5.9,-16.5],backgroundColor:'rgba(245,158,11,0.65)',borderRadius:4},
+      {label:'RCP 8.5 Physical',data:[-6.5,-25.5,null],backgroundColor:'rgba(124,58,237,0.6)',borderRadius:4},
+    ]},
+  options:{responsive:true,animation:{duration:900},
+    plugins:{legend:{display:true,position:'top',labels:{font:{size:11},color:'#94a3b8',boxWidth:12}},
+      tooltip:{callbacks:{label:v=>`${v.dataset.label}: $${v.raw}M`}}},
+    scales:{x:{grid,ticks},y:{grid,ticks,max:5,min:-55,title:{display:true,text:'$M EBITDA Impact',color:'#64748b'}}}}
+});
+
+// Scenario matrix full
+new Chart(document.getElementById('scenMatrixChart'),{
+  type:'bar',
+  data:{labels:['NZE Short','NZE Med','NZE Long','STEPS Short','STEPS Med','STEPS Long','RCP8.5 Short','RCP8.5 Med'],
+    datasets:[
+      {label:'Revenue',data:[0.2,-2.5,-29,-1.3,-5.9,-16.5,-3.0,-11.5],backgroundColor:'rgba(59,130,246,0.5)',borderRadius:3},
+      {label:'Cost',data:[-3.0,-9.5,-20.5,-1.8,-6.2,-13.0,-3.5,-14.0],backgroundColor:'rgba(239,68,68,0.5)',borderRadius:3},
+    ]},
+  options:{responsive:true,animation:{duration:800},
+    plugins:{legend:{display:true,position:'top',labels:{font:{size:10},color:'#94a3b8',boxWidth:10}},
+      tooltip:{callbacks:{label:v=>`${v.dataset.label}: $${v.raw}M`}}},
+    scales:{x:{grid,ticks:{font:{size:9}}},y:{grid,ticks,title:{display:true,text:'$M',color:'#64748b'}}}}
+});
+
+// Asset chart
+new Chart(document.getElementById('assetChart'),{
+  type:'bar',
+  data:{labels:['NZE Short','NZE Med','NZE Long','STEPS Short','STEPS Med','STEPS Long','RCP8.5 Short','RCP8.5 Med'],
+    datasets:[
+      {label:'Stranded Asset',data:[0,-25,-80,0,-10,-30,0,0],backgroundColor:'rgba(239,68,68,0.6)',borderRadius:3},
+      {label:'Physical Impairment',data:[0,-5,-15,0,-5,-15,-5,-30],backgroundColor:'rgba(124,58,237,0.55)',borderRadius:3},
+      {label:'Opportunity Value',data:[5,15,40,3,8,20,0.5,2],backgroundColor:'rgba(16,185,129,0.65)',borderRadius:3},
+    ]},
+  options:{responsive:true,animation:{duration:900},
+    plugins:{legend:{display:true,position:'top',labels:{font:{size:10},color:'#94a3b8',boxWidth:10}}},
+    scales:{x:{stacked:false,grid,ticks:{font:{size:9}}},
+      y:{grid,ticks,title:{display:true,text:'$M Asset Impact',color:'#64748b'}}}}
+});
+
+// Opportunities bar
+new Chart(document.getElementById('oppChart'),{
+  type:'bar',
+  data:{labels:['LPG Scale-Up','EV Charging','Solar PV','Green Finance','Resilient Supply'],
+    datasets:[
+      {label:'Revenue / Saving Potential ($M/yr)',data:[35,22,8.5,12,18],
+        backgroundColor:'rgba(16,185,129,0.7)',borderRadius:4},
+      {label:'Estimated Investment ($M)',data:[15,45,60,2,12],
+        backgroundColor:'rgba(37,99,235,0.5)',borderRadius:4},
+    ]},
+  options:{responsive:true,animation:{duration:900},
+    plugins:{legend:{display:true,position:'top',labels:{font:{size:11},color:'#94a3b8',boxWidth:12}}},
+    scales:{x:{grid,ticks},y:{grid,ticks}}}
+});
+
+// Gov radar
+new Chart(document.getElementById('govChart'),{
+  type:'bar',
+  data:{labels:govData.map(g=>g.disc.substring(0,30)+'...'),
+    datasets:[
+      {label:'Current Maturity',data:govData.map(g=>g.mat),
+        backgroundColor:govData.map(g=>g.mat>=4?'rgba(16,185,129,0.7)':g.mat>=3?'rgba(15,118,110,0.65)':g.mat>=2?'rgba(245,158,11,0.65)':'rgba(239,68,68,0.65)'),
+        borderRadius:3},
+      {label:'Target (4.0)',data:Array(11).fill(4),
+        backgroundColor:'rgba(255,255,255,0.05)',borderRadius:3}
+    ]},
+  options:{responsive:true,animation:{duration:900},
+    plugins:{legend:{display:false}},
+    scales:{x:{grid,ticks:{font:{size:9},maxRotation:30}},
+      y:{grid,ticks,max:4,title:{display:true,text:'Maturity',color:'#64748b'}}}}
+});
+
+// ── REGISTER TABLE ──────────────────────────────────────────────────────────
+const tbody=document.getElementById('transBody');
+tRisks.forEach(r=>{
+  const inh=r.li*r.ii,res=r.lr*r.ir;
+  const ir=rating(inh),rr=rating(res);
+  tbody.innerHTML+=`<tr>
+    <td><b>${r.id}</b></td>
+    <td style="color:var(--muted);font-size:10px">${r.sub}</td>
+    <td style="font-weight:500">${r.name}</td>
+    <td style="text-align:center;font-size:10px">${r.scen}</td>
+    <td style="text-align:center;font-size:10px">${r.horizon}</td>
+    <td><span class="pill ${pillClass(ir)}">${ir} (${inh})</span></td>
+    <td><span class="pill ${pillClass(rr)}">${rr} (${res})</span></td>
+    <td style="font-weight:600;color:${inh>=12?'#fca5a5':inh>=6?'#fcd34d':'#6ee7b7'}">$${r.exp}M</td>
+    <td style="font-size:10px;color:var(--muted)">${r.owner}</td>
+  </tr>`;
+});
+
+// ── GOVERNANCE TABLE ──────────────────────────────────────────────────────────
+const govBody=document.getElementById('govBody');
+const pillarColors={Governance:['rgba(37,99,235,0.15)','#93c5fd'],Strategy:['rgba(15,118,110,0.15)','#5eead4'],
+  'Risk Mgmt':['rgba(249,115,22,0.15)','#fdba74'],Metrics:['rgba(16,185,129,0.15)','#6ee7b7']};
+govData.forEach((g,i)=>{
+  const [pbg,pfg]=pillarColors[g.pillar]||['rgba(255,255,255,0.05)','#94a3b8'];
+  const matColor=g.mat>=4?'#6ee7b7':g.mat>=3?'#5eead4':g.mat>=2?'#fcd34d':'#fca5a5';
+  const matW=(g.mat/4)*100;
+  govBody.innerHTML+=`<tr>
+    <td><span style="background:${pbg};color:${pfg};padding:2px 8px;border-radius:3px;font-size:10px;font-weight:600">${g.pillar}</span></td>
+    <td style="font-size:11px;font-weight:500">${g.disc}</td>
+    <td style="font-size:10px;color:var(--muted)">${g.practice}</td>
+    <td style="font-size:10px">${g.owner}</td>
+    <td>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-family:var(--mono);font-size:13px;font-weight:600;color:${matColor}">${g.mat}</span>
+        <div class="mat-bar"><div class="mat-fill" style="width:${matW}%;background:${matColor}"></div></div>
+      </div>
+    </td>
+    <td style="font-size:10px;color:var(--muted)">${g.gap}</td>
+  </tr>`;
+});
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const map={overview:'Overview',scenarios:'Scenarios',opportunities:'Opportunities',governance:'Governance'};
+  document.querySelectorAll('.nav-tab').forEach(t=>{if(t.textContent.trim()===map[id])t.classList.add('active');});
+}
+</script>
+</body>
+</html>
